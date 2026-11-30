@@ -444,7 +444,7 @@ def main():
                     "sample_id": "single_sample", "smiles": smiles, "ph": ph, "ros": ros_choice
                 }]), ros_mapping)
                 with st.spinner("Running nine-fold prediction and AD screening. This may take several minutes..."):
-                    result = _run_request(prepared, ad_threshold, int(min_ad_models), calculate_ig, int(ig_steps))
+                    result = _run_request(prepared, ad_threshold, int(min_ad_models), calculate_ig=False, int(ig_steps))
                 st.session_state["single_result"] = result
             except Exception as exc:
                 st.error("Prediction failed: {}".format(exc))
