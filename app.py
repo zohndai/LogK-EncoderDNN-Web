@@ -419,7 +419,7 @@ def main():
             st.caption("Repository: {} | Revision: {}".format(hf_settings["repo_id"], hf_settings["revision"]))
         else:
             st.success("Local nine-fold model bundle detected (development mode).")
-        st.caption("Device: {}") #EMA: {}".format(DEVICE, USE_EMA)
+        st.caption("Device: {}".format(DEVICE)) #EMA: {}".format(DEVICE, USE_EMA)
         st.caption("Maximum batch rows: {} | Maximum upload: {} MB".format(MAX_BATCH_ROWS, MAX_UPLOAD_MB))
 
     if missing:
