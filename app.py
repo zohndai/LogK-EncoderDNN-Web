@@ -402,6 +402,7 @@ def main():
         ad_threshold = st.number_input("AD cosine threshold", min_value=0.0, max_value=1.0, value=0.937, step=0.001, format="%.3f")
         min_ad_models = st.number_input("Minimum AD-passing submodels", min_value=1, max_value=9, value=9, step=1)
         calculate_ig = st.checkbox("Calculate atom-level IG", value=False)
+        calculate_ig=False
         ig_steps = st.number_input("IG integration steps", min_value=10, max_value=500, value=100, step=10, disabled=not calculate_ig)
         st.caption("Final log-k is the mean of AD-passing fold models, only when their count reaches the minimum above.")
         st.caption("AD score rule: mean Top-4 cosine similarity. IG is off by default.")
@@ -444,7 +445,7 @@ def main():
                     "sample_id": "single_sample", "smiles": smiles, "ph": ph, "ros": ros_choice
                 }]), ros_mapping)
                 with st.spinner("Running nine-fold prediction and AD screening. This may take several minutes..."):
-                    result = _run_request(prepared, ad_threshold, int(min_ad_models), calculate_ig=False, int(ig_steps))
+                    result = _run_request(prepared, ad_threshold, int(min_ad_models), calculate_ig, int(ig_steps))
                 st.session_state["single_result"] = result
             except Exception as exc:
                 st.error("Prediction failed: {}".format(exc))
