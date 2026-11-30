@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "checkpoint_format": "logk_encoder_dnn_web_v1",
+  "shared": {
+    "ph_values": "shared/ph_values.csv"
+  },
+  "folds": {
+    "1": {"checkpoint": "fold-1/checkpoint.pt", "train_embeddings": "fold-1/train_embeddings.xlsx"},
+    "2": {"checkpoint": "fold-2/checkpoint.pt", "train_embeddings": "fold-2/train_embeddings.xlsx"},
+    "3": {"checkpoint": "fold-3/checkpoint.pt", "train_embeddings": "fold-3/train_embeddings.xlsx"},
+    "4": {"checkpoint": "fold-4/checkpoint.pt", "train_embeddings": "fold-4/train_embeddings.xlsx"},
+    "5": {"checkpoint": "fold-5/checkpoint.pt", "train_embeddings": "fold-5/train_embeddings.xlsx"},
+    "6": {"checkpoint": "fold-6/checkpoint.pt", "train_embeddings": "fold-6/train_embeddings.xlsx"},
+    "7": {"checkpoint": "fold-7/checkpoint.pt", "train_embeddings": "fold-7/train_embeddings.xlsx"},
+    "8": {"checkpoint": "fold-8/checkpoint.pt", "train_embeddings": "fold-8/train_embeddings.xlsx"},
+    "9": {"checkpoint": "fold-9/checkpoint.pt", "train_embeddings": "fold-9/train_embeddings.xlsx"}
+  }
+}

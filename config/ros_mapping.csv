@@ -1,0 +1,12 @@
+ros,display_name,oxidant_smiles,enabled
+oh,HO•,[OH],true
+so4,SO₄•⁻,[O]S(=O)(=O)[O-],true
+o3,O₃,O=[O+][O-],true
+cl,Cl•,[Cl],true
+cl2,Cl₂,,false
+cl2-,Cl₂•⁻,Cl[Cl-],true
+clo,ClO•,,false
+clo2,ClO₂•,,false
+fe6,Fe(VI),"O=[Fe](=O)([O-])[O-]",true
+br,Br•,,false
+br2,Br₂,,false
