@@ -224,7 +224,7 @@ def _run_request(prepared_df, threshold, min_ad_models, calculate_ig, ig_steps):
 
         zip_buffer = io.BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name in ("prediction_results.csv", "prediction_results.xlsx", "fold_predictions.csv", "atom_ig_values.csv", "run_metadata.json"):
+            for name in ("prediction_results.csv", "prediction_results.xlsx", "fold_predictions.csv", "atom_ig_values.csv"):  #"run_metadata.json"
                 file_path = output_dir / name
                 if file_path.is_file():
                     archive.write(str(file_path), arcname=name)
