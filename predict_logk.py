@@ -578,8 +578,8 @@ def run_prediction(
                         "prediction": float(result["prediction"]),
                         "ph_scaled": float(ph_scaled),
                         "unknown_tokens": ";".join(result["unknown_tokens"]),
-                        "checkpoint": checkpoint_source,
-                        "training_embedding_file": train_embedding_source,
+                        # "checkpoint": checkpoint_source,
+                        # "training_embedding_file": train_embedding_source,
                     }
                     del query_embedding, result
 
@@ -741,8 +741,8 @@ def run_prediction(
                     "top4_min_cosine": fold_record["top4_min_cosine"],
                     "ad_score": fold_record["ad_score"],
                     "ad_pass": fold_record["ad_pass"],
-                    "checkpoint": fold_record["checkpoint"],
-                    "training_embedding_file": fold_record["training_embedding_file"],
+                    # "checkpoint": fold_record["checkpoint"],
+                    # "training_embedding_file": fold_record["training_embedding_file"],
                 }
                 for rank in range(top_k):
                     detail["top4_cosine_{}".format(rank + 1)] = fold_record["top4_cosine_{}".format(rank + 1)]
