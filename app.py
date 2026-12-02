@@ -224,7 +224,7 @@ def _run_request(prepared_df, threshold, min_ad_models, calculate_ig, ig_steps):
 
         zip_buffer = io.BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name in ("prediction_results.csv", "fold_predictions.csv", "atom_ig_values.csv"):  #"prediction_results.xlsx", "run_metadata.json"
+            for name in ("prediction_results.csv", "prediction_results.xlsx", "fold_predictions.csv", "atom_ig_values.csv", "run_metadata.json"):
                 file_path = output_dir / name
                 if file_path.is_file():
                     archive.write(str(file_path), arcname=name)
@@ -376,9 +376,56 @@ def re_safe_sample_id(value):
     return name or "sample"
 
 
+def _render_research_intro():
+    """Render a concise research overview and practical instructions."""
+    st.markdown(
+        "This tool provides data-driven estimates of **second-order reaction rate constants (log k)** "
+        "for organic micropollutants under supported oxidation systems and pH conditions. "
+        "The underlying workflow combines molecular-structure and reaction-condition information "
+        "with a nine-fold Encoder-DNN ensemble, then evaluates each fold against its own training-set "
+        "embedding space before reporting an applicability-domain-filtered prediction."
+    )
+    with st.expander("Research overview and how to use this predictor", expanded=True):
+        st.markdown("**Research overview**")
+        st.write(
+            "Nine independently trained Encoder-DNN models predict log k for the selected pollutant, "
+            "oxidation system (ROS), and pH. For each fold, the query embedding is compared with "
+            "embeddings from that fold's training set. This fold-specific comparison is used to assess "
+            "whether the query is sufficiently represented by the model's training domain."
+        )
+        left, right = st.columns(2)
+        with left:
+            st.markdown("**Single prediction**")
+            st.markdown("""1. Select an oxidation system (ROS).
+2. Enter the pollutant SMILES and pH. The SMILES is validated and canonicalized before prediction.
+3. Set the AD cosine threshold and the minimum number of folds that must pass AD.
+4. Optionally enable atom-level Integrated Gradients (IG) to inspect the nine fold-specific attribution maps and their mean.
+5. Select **Predict log k**.
+""")
+        with right:
+            st.markdown("**Batch prediction**")
+            st.markdown("""1. Download the CSV template or prepare a CSV/XLSX file with `smiles`, `ph`, and `ros` columns.
+2. Optionally include a `sample_id` column.
+3. Upload the file and review the input preview.
+4. Select **Run batch prediction** and download the prediction table and result bundle.
+""")
+        st.markdown("**How the AD-filtered ensemble is reported**")
+        st.write(
+            "For each fold, the AD score is the mean cosine similarity of the four nearest training-set "
+            "embeddings. A fold passes when its score is greater than or equal to the selected threshold. "
+            "The final log k is the arithmetic mean of predictions from AD-passing folds, and is reported "
+            "as the accepted ensemble prediction only when the number of passing folds reaches the "
+            "user-defined minimum. Otherwise, the sample is flagged as outside the requested AD criterion."
+        )
+        st.caption(
+            "IG is optional and off by default. Model outputs are estimates, not experimental measurements; "
+            "AD screening indicates similarity to the model's training representation, not proof of chemical validity."
+        )
+
+
 def main():
     st.title("Oxidation Log-k Predictor")
-    st.caption("Nine-fold Encoder-DNN ensemble with fold-specific applicability-domain screening")
+    _render_research_intro()
 
     # Optional password gate. Leave APP_ACCESS_PASSWORD unset for an open site.
     access_password = _secret_value("APP_ACCESS_PASSWORD", "")
@@ -402,7 +449,6 @@ def main():
         ad_threshold = st.number_input("AD cosine threshold", min_value=0.0, max_value=1.0, value=0.937, step=0.001, format="%.3f")
         min_ad_models = st.number_input("Minimum AD-passing submodels", min_value=1, max_value=9, value=9, step=1)
         calculate_ig = st.checkbox("Calculate atom-level IG", value=False)
-        calculate_ig=False
         ig_steps = st.number_input("IG integration steps", min_value=10, max_value=500, value=100, step=10, disabled=not calculate_ig)
         st.caption("Final log-k is the mean of AD-passing fold models, only when their count reaches the minimum above.")
         st.caption("AD score rule: mean Top-4 cosine similarity. IG is off by default.")
@@ -420,7 +466,7 @@ def main():
             st.caption("Repository: {} | Revision: {}".format(hf_settings["repo_id"], hf_settings["revision"]))
         else:
             st.success("Local nine-fold model bundle detected (development mode).")
-        st.caption("Device: {}".format(DEVICE)) #EMA: {}".format(DEVICE, USE_EMA)
+        st.caption("Device: {} | EMA: {}".format(DEVICE, USE_EMA))
         st.caption("Maximum batch rows: {} | Maximum upload: {} MB".format(MAX_BATCH_ROWS, MAX_UPLOAD_MB))
 
     if missing:
@@ -481,7 +527,7 @@ def main():
             _render_batch_results(st.session_state["batch_result"])
 
     st.divider()
-    st.caption("Model outputs are data-driven estimates, not experimental measurements.")
+    st.caption("Model outputs are data-driven estimates, not experimental measurements. Public deployments should use request limits and server-side resource monitoring.")
 
 
 if __name__ == "__main__":
