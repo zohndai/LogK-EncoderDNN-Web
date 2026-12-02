@@ -224,7 +224,7 @@ def _run_request(prepared_df, threshold, min_ad_models, calculate_ig, ig_steps):
 
         zip_buffer = io.BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name in ("prediction_results.csv", "prediction_results.xlsx", "fold_predictions.csv", "atom_ig_values.csv", "run_metadata.json"):
+            for name in ("prediction_results.csv",  "fold_predictions.csv"): #"prediction_results.xlsx", "atom_ig_values.csv", "run_metadata.json"
                 file_path = output_dir / name
                 if file_path.is_file():
                     archive.write(str(file_path), arcname=name)
@@ -449,6 +449,7 @@ def main():
         ad_threshold = st.number_input("AD cosine threshold", min_value=0.0, max_value=1.0, value=0.937, step=0.001, format="%.3f")
         min_ad_models = st.number_input("Minimum AD-passing submodels", min_value=1, max_value=9, value=9, step=1)
         calculate_ig = st.checkbox("Calculate atom-level IG", value=False)
+        calculate_ig = False
         ig_steps = st.number_input("IG integration steps", min_value=10, max_value=500, value=100, step=10, disabled=not calculate_ig)
         st.caption("Final log-k is the mean of AD-passing fold models, only when their count reaches the minimum above.")
         st.caption("AD score rule: mean Top-4 cosine similarity. IG is off by default.")
@@ -527,7 +528,7 @@ def main():
             _render_batch_results(st.session_state["batch_result"])
 
     st.divider()
-    st.caption("Model outputs are data-driven estimates, not experimental measurements. Public deployments should use request limits and server-side resource monitoring.")
+    st.caption("Model outputs are data-driven estimates, not experimental measurements")
 
 
 if __name__ == "__main__":
