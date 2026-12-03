@@ -275,8 +275,44 @@ def _run_request(prepared_df, threshold, min_ad_models, calculate_ig, ig_steps):
                 pass
 
 
+def _render_input_structure_box(pollutant_smiles, oxidant_name, oxidant_smiles):
+    """Display the submitted pollutant and oxidant structures in one box."""
+    from rdkit import Chem
+    from rdkit.Chem import Draw
+
+    st.subheader("Input molecular structures")
+    with st.container(border=True):
+        pollutant_col, oxidant_col = st.columns(2)
+        with pollutant_col:
+            st.markdown("**Pollutant**")
+            pollutant_mol = Chem.MolFromSmiles(str(pollutant_smiles))
+            if pollutant_mol is None:
+                st.warning("The pollutant structure could not be rendered.")
+            else:
+                st.image(Draw.MolToImage(pollutant_mol, size=(480, 320)), use_container_width=True)
+            st.caption("SMILES: {}".format(pollutant_smiles))
+
+        with oxidant_col:
+            st.markdown("**Oxidant: {}**".format(oxidant_name))
+            oxidant_mol = Chem.MolFromSmiles(str(oxidant_smiles))
+            unsanitized = False
+            if oxidant_mol is None:
+                # Some radical oxidant encodings are valid model inputs but fail
+                # RDKit sanitization; try a display-only unsanitized parse.
+                oxidant_mol = Chem.MolFromSmiles(str(oxidant_smiles), sanitize=False)
+                unsanitized = oxidant_mol is not None
+            if oxidant_mol is None:
+                st.warning("RDKit could not render this oxidant SMILES; the configured SMILES is shown below.")
+            else:
+                st.image(Draw.MolToImage(oxidant_mol, size=(480, 320)), use_container_width=True)
+                if unsanitized:
+                    st.caption("Structure rendered without RDKit sanitization; the original model-input SMILES is retained.")
+            st.caption("SMILES: {}".format(oxidant_smiles))
+
+
 def _render_single_result(result, sample_id):
     predictions = result["predictions"]
+    st.info("Reference temperature: 25 °C.")
     row = predictions.iloc[0]
     in_ad = bool(row["ad_in_domain"])
     accepted = int(row["n_ad_pass_models"])
@@ -338,6 +374,7 @@ def _render_single_result(result, sample_id):
 def _render_batch_results(result):
     pred = result["predictions"].copy()
     st.subheader("Batch prediction results")
+    st.info("Reference temperature: 25 °C.")
     display_cols = [c for c in ["sample_id", "smiles", "ph", "ros", "ensemble_pred_logk", "ad_in_domain", "n_ad_pass_models", "ad_accepted_folds", "ad_candidate_mean_logk"] if c in pred.columns]
     st.dataframe(pred[display_cols], use_container_width=True, hide_index=True)
     st.download_button(
@@ -487,15 +524,28 @@ def main():
             ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=7.0, step=0.1)
             submitted = st.form_submit_button("Predict log k", disabled=bool(missing))
         if submitted:
+            st.session_state.pop("single_input_structures", None)
             try:
                 prepared = prepare_prediction_rows(pd.DataFrame([{
                     "sample_id": "single_sample", "smiles": smiles, "ph": ph, "ros": ros_choice
                 }]), ros_mapping)
+                st.session_state["single_input_structures"] = {
+                    "pollutant_smiles": prepared.iloc[0]["smiles"],
+                    "oxidant_name": ros_mapping[ros_choice]["display_name"],
+                    "oxidant_smiles": prepared.iloc[0]["oxidant_smiles"],
+                }
                 with st.spinner("Running nine-fold prediction and AD screening. This may take several minutes..."):
                     result = _run_request(prepared, ad_threshold, int(min_ad_models), calculate_ig, int(ig_steps))
                 st.session_state["single_result"] = result
             except Exception as exc:
                 st.error("Prediction failed: {}".format(exc))
+        if "single_input_structures" in st.session_state:
+            structure_info = st.session_state["single_input_structures"]
+            _render_input_structure_box(
+                structure_info["pollutant_smiles"],
+                structure_info["oxidant_name"],
+                structure_info["oxidant_smiles"],
+            )
         if "single_result" in st.session_state:
             _render_single_result(st.session_state["single_result"], "single_sample")
 
