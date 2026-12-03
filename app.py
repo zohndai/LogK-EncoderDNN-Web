@@ -9,6 +9,7 @@ import tempfile
 import threading
 import zipfile
 from pathlib import Path
+
 # Set conservative numerical-library thread limits before importing torch/numpy.
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -18,6 +19,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit_ketcher import st_ketcher
 import torch
 
 from predict_logk import run_prediction, resolve_fold_dir, resolve_checkpoint, resolve_training_xlsx
@@ -107,6 +109,32 @@ def _read_uploaded_table(uploaded):
     if suffix == ".xlsx":
         return pd.read_excel(io.BytesIO(payload), engine="openpyxl")
     raise ValueError("Only .csv and .xlsx batch files are supported")
+
+
+def _validate_pollutant_smiles(smiles):
+    """Validate and canonicalize a user-drawn or manually entered SMILES."""
+    from rdkit import Chem
+
+    candidate = str(smiles or "").strip()
+    if not candidate:
+        return False, "", "Draw a pollutant structure or enter a SMILES string."
+
+    try:
+        mol = Chem.MolFromSmiles(candidate, sanitize=True)
+    except Exception as exc:
+        return False, "", "RDKit could not parse this SMILES: {}".format(exc)
+
+    if mol is None:
+        return False, "", "Invalid SMILES or chemically invalid molecular structure. Please correct the drawing or SMILES."
+
+    try:
+        canonical = Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)
+    except Exception as exc:
+        return False, "", "RDKit could not canonicalize this structure: {}".format(exc)
+
+    if not canonical:
+        return False, "", "The molecular structure produced an empty SMILES string."
+    return True, canonical, ""
 
 
 def _run_request(prepared_df, threshold, min_ad_models, calculate_ig, ig_steps):
@@ -433,7 +461,7 @@ def _render_research_intro():
         with left:
             st.markdown("**Single prediction**")
             st.markdown("""1. Select an oxidation system (ROS).
-2. Enter the pollutant SMILES and pH. The SMILES is validated and canonicalized before prediction.
+2. Draw the pollutant in the Ketcher editor, or switch to the manual SMILES input as a backup. The structure is validated and canonicalized with RDKit before prediction. Enter the pH.
 3. Set the AD cosine threshold and the minimum number of folds that must pass AD.
 4. Optionally enable atom-level Integrated Gradients (IG) to inspect the nine fold-specific attribution maps and their mean.
 5. Select **Predict log k**.
@@ -518,15 +546,51 @@ def main():
             format_func=lambda x: "{} ({})".format(ros_mapping[x]["display_name"], x),
             key="single_ros",
         )
+        input_mode = st.radio(
+            "Pollutant input method",
+            ["Draw molecule (recommended)", "Enter SMILES (backup)"],
+            horizontal=True,
+            key="pollutant_input_mode",
+        )
+        if input_mode == "Draw molecule (recommended)":
+            st.caption("Draw the pollutant structure below, then click Apply in the editor.")
+            ketcher_smiles = st_ketcher(
+                value=st.session_state.get("pollutant_ketcher_smiles", ""),
+                height=420,
+                molecule_format="SMILES",
+                key="pollutant_ketcher_editor",
+            )
+            if ketcher_smiles is not None:
+                st.session_state["pollutant_ketcher_smiles"] = str(ketcher_smiles).strip()
+            input_smiles = st.session_state.get("pollutant_ketcher_smiles", "")
+        else:
+            input_smiles = st.text_input(
+                "Pollutant SMILES (backup input)",
+                placeholder="e.g. CCO",
+                key="pollutant_manual_smiles",
+            )
+
+        smiles_is_valid, canonical_smiles, smiles_error = _validate_pollutant_smiles(input_smiles)
+        if smiles_is_valid:
+            st.success("Valid molecular structure. Canonical SMILES:")
+            st.code(canonical_smiles, language=None)
+        elif str(input_smiles or "").strip():
+            st.error(smiles_error)
+        else:
+            st.info("Draw a pollutant structure or switch to manual SMILES input.")
+
         with st.form("single_prediction_form"):
-            smiles = st.text_input("Pollutant SMILES", placeholder="e.g. CCO")
             ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=7.0, step=0.1)
-            submitted = st.form_submit_button("Predict log k", disabled=bool(missing))
+            submitted = st.form_submit_button(
+                "Predict log k",
+                disabled=bool(missing) or not smiles_is_valid,
+            )
         if submitted:
             st.session_state.pop("single_input_structures", None)
             try:
+                # Only the RDKit-validated canonical SMILES enters the prediction pipeline.
                 prepared = prepare_prediction_rows(pd.DataFrame([{
-                    "sample_id": "single_sample", "smiles": smiles, "ph": ph, "ros": ros_choice
+                    "sample_id": "single_sample", "smiles": canonical_smiles, "ph": ph, "ros": ros_choice
                 }]), ros_mapping)
                 st.session_state["single_input_structures"] = {
                     "pollutant_smiles": prepared.iloc[0]["smiles"],
