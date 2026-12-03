@@ -513,7 +513,7 @@ def main():
         ad_threshold = st.number_input("AD cosine threshold", min_value=0.0, max_value=1.0, value=0.937, step=0.001, format="%.3f")
         min_ad_models = st.number_input("Minimum AD-passing submodels", min_value=1, max_value=9, value=9, step=1)
         calculate_ig = st.checkbox("Calculate atom-level IG", value=False)
-        calculate_ig = False
+
         ig_steps = st.number_input("IG integration steps", min_value=10, max_value=500, value=100, step=10, disabled=not calculate_ig)
         calculate_ig = False
         st.caption("Final log-k is the mean of AD-passing fold models, only when their count reaches the minimum above.")
@@ -549,7 +549,7 @@ def main():
         )
         input_mode = st.radio(
             "Pollutant input method",
-            ["Draw molecule (recommended)", "Enter SMILES (backup)"],
+            ["Draw molecule (recommended)", "Enter SMILES"],
             horizontal=True,
             key="pollutant_input_mode",
         )
