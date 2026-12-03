@@ -515,6 +515,7 @@ def main():
         calculate_ig = st.checkbox("Calculate atom-level IG", value=False)
         calculate_ig = False
         ig_steps = st.number_input("IG integration steps", min_value=10, max_value=500, value=100, step=10, disabled=not calculate_ig)
+        calculate_ig = False
         st.caption("Final log-k is the mean of AD-passing fold models, only when their count reaches the minimum above.")
         st.caption("AD score rule: mean Top-4 cosine similarity. IG is off by default.")
         st.divider()
