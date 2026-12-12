@@ -8,3 +8,4 @@ matplotlib==3.9.2
 rdkit==2024.3.5
 huggingface_hub==0.26.2
 streamlit-ketcher==0.0.1
+pyarrow==25.0.1
