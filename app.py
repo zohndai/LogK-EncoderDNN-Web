@@ -628,7 +628,7 @@ def main():
                 st.dataframe(batch_df.head(10), use_container_width=True, hide_index=True)
                 # if len(batch_df) > MAX_BATCH_ROWS:
                 #     st.error("This upload has {} rows; server limit is {}. Split the file into smaller batches.".format(len(batch_df), MAX_BATCH_ROWS))
-                elif calculate_ig and len(batch_df) > MAX_BATCH_IG_ROWS:
+                if calculate_ig and len(batch_df) > MAX_BATCH_IG_ROWS:
                     st.warning("Batch IG is resource-intensive. When IG is enabled, limit each batch to {} rows or fewer.".format(MAX_BATCH_IG_ROWS))
                 else:
                     if st.button("Run batch prediction", disabled=bool(missing)):
